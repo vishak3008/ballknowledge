@@ -43,3 +43,19 @@ Users can create posts, comment on discussions, and express their opinions throu
 ---
 
 ## 📂 Project Structure
+BK/
+│
+├── node_modules/
+│
+├── public/
+│ ├── favicon.svg
+│ ├── home.html
+│ ├── login.html
+│ ├── post.html
+│ ├── register.html
+│ └── styles.css
+│
+├── auth.js
+├── package-lock.json
+├── package.json
+└── server.js
