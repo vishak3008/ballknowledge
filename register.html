@@ -1,0 +1,65 @@
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BallKnowledge - Register</title>
+    <link rel="icon" href="favicon.svg">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="navbar">
+    <h2><img src="favicon.svg" style="height: 25px; width: 25px;"> BallKnowledge</h2>
+    <p><b>Getting tired of the toxic football discussion forums online? You are in the perfect place where football fans get together to discuss the beautiful game.</b><br><br>Already registered? 
+        <a href="login.html" style="color: #00aa55; text-decoration: none;">Login now!</a>
+    </p>
+    <div class="nav-links">
+        <a href="home.html">Home</a>
+    </div>
+</div>
+<br><br><br><br>
+
+<div class="container">
+    <div class="rules">
+        <h3>UNOFFICIAL RULES OF THE FORUM:</h3>
+        <ul>
+            <li>Be respectful – This forum helps avoid the toxic nature of other online forums</li><br>
+            <li>No spam – Avoid posting links, ads, or repeated content.</li><br>
+            <li>Help newbies – If someone asks, guide them politely instead of mocking.</li><br>
+            <li>Report problems quietly – Don’t argue with moderators publicly.</li><br>
+        </ul>
+    </div>
+    <div class="form-box">
+        <h2>Register</h2>
+        <form id="registerForm">
+            <input type="text" id="username" placeholder="Username" required>
+            <input type="password" id="password" placeholder="Password" required>
+            <input type="password" id="confirmPassword" placeholder="Confirm Password" required><br>
+            <button type="submit">Register</button>
+        </form>
+        <div id="successMsg" class="success"></div>
+    </div>
+</div>
+<script>
+const form = document.getElementById("registerForm");
+form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const username = document.getElementById("username").value.trim();
+    const password = document.getElementById("password").value.trim();
+    const confirmPassword = document.getElementById("confirmPassword").value.trim();
+
+    if (!username || !password || !confirmPassword) return alert("All fields required!");
+    if (password !== confirmPassword) return alert("Passwords do not match!");
+
+    const res = await fetch('/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+    });
+    const data = await res.json();
+    alert(data.message);
+    if (data.success) window.location.href = "login.html";
+});
+</script>
+</body>
+</html>

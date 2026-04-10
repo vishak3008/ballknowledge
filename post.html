@@ -1,0 +1,209 @@
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BallKnowledge - Post</title>
+    <link rel="icon" href="favicon.svg">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+    <div class="navbar">
+        <h2><img src="favicon.svg" style="height: 25px; width: 25px;"> BallKnowledge</h2>
+        <div class="nav-links">
+            <a href="home.html">Home</a>
+            <a href="login.html">Login</a>
+            <a href="register.html">Register</a>
+        </div>
+    </div>
+
+    <div class="homecontainer">
+
+        <div class="post-box">
+            <h2 id="postTitle"></h2>
+            <p id="postContent"></p>
+
+            <div class="like-section">
+                <button id="likeBtn">👍 Like</button>
+                <button id="dislikeBtn">👎 Dislike</button>
+                <span id="likeCount">0</span> /
+                <span id="dislikeCount">0</span> 
+            </div>
+        </div>
+
+        <br>
+        <textarea id="commentInput" placeholder="Write a comment..."></textarea>
+        <button id="addCommentBtn">Add Comment</button>
+        <br><br>
+        <div class="divider"></div>
+
+        <div class="comments">
+            <h3>Comments</h3>
+            <div id="commentsContainer"></div>
+        </div>
+
+    </div>
+
+<script>
+let postId = new URLSearchParams(window.location.search).get("id");
+
+// Navbar update
+function updateNavbar() {
+    const nav = document.querySelector(".nav-links");
+    const user = localStorage.getItem("currentUser");
+
+    if (user) {
+        nav.innerHTML = `
+            <a href="home.html">Home</a>
+            <span style="margin-left:20px;color:#00ff88;">${user}</span>
+            <a href="#" id="logoutBtn">Logout</a>
+        `;
+
+        document.getElementById("logoutBtn").onclick = () => {
+            localStorage.removeItem("currentUser");
+            localStorage.removeItem("token");
+            location.reload();
+        };
+    } else {
+        nav.innerHTML = `
+            <a href="home.html">Home</a>
+            <a href="login.html">Login</a>
+            <a href="register.html">Register</a>
+        `;
+    }
+}
+
+// Auth fetch helper
+async function authFetch(url, options = {}) {
+    const token = localStorage.getItem('token');
+    if (!token) {
+        alert("Login first!");
+        throw new Error("No token found");
+    }
+
+    options.headers = {
+        ...(options.headers || {}),
+        'Content-Type': 'application/json',
+        'Authorization': token
+    };
+
+    return fetch(url, options);
+}
+
+// Load post details
+async function loadPost() {
+    try {
+        const res = await fetch('/posts');
+        const posts = await res.json();
+        const post = posts.find(p => p._id === postId);
+        if (!post) return alert("Post not found");
+
+        document.getElementById("postTitle").innerText = post.title;
+        document.getElementById("postContent").innerText = post.content;
+        document.getElementById("likeCount").innerText = post.likes || 0;
+        document.getElementById("dislikeCount").innerText = post.dislikes || 0;
+    } catch (err) {
+        console.error(err);
+    }
+}
+
+function formatDate(dateString) {
+    const date = new Date(dateString);
+    return date.toLocaleString();
+}
+
+// Load comments
+async function loadComments() {
+    try {
+        const res = await fetch(`/comments/${postId}`);
+        const comments = await res.json();
+        const currentUser = localStorage.getItem("currentUser");
+        const container = document.getElementById("commentsContainer");
+
+        container.innerHTML = "";
+
+        comments.forEach(c => {
+            container.innerHTML += `
+                <p>
+                    <b>${c.username}:</b> ${c.text}&nbsp&nbsp•&nbsp&nbsp ${formatDate(c.createdAt)}</b>
+                    ${c.username === currentUser ? `<button class="delete-btn" data-commentid="${c._id}">🗑 Delete</button>` : ''}
+                </p>
+            `;
+        });
+    } catch (err) {
+        console.error(err);
+    }
+}
+
+// Like post (toggle)
+async function likePost() {
+    try {
+        const res = await authFetch(`/posts/${postId}/like`, { method: 'POST' });
+        const data = await res.json();
+        if (data.success) document.getElementById("likeCount").innerText = data.likes;
+        else alert(data.message);
+        loadPost();
+    } catch (err) {
+        console.error(err);
+    }
+}
+
+// Dislike post (toggle)
+async function dislikePost() {
+    try {
+        const res = await authFetch(`/posts/${postId}/dislike`, { method: 'POST' });
+        const data = await res.json();
+        if (data.success) document.getElementById("dislikeCount").innerText = data.dislikes;
+        else alert(data.message);
+        loadPost();
+    } catch (err) {
+        console.error(err);
+    }
+}
+
+// Add comment
+async function addComment() {
+    const content = document.getElementById("commentInput").value.trim();
+    if (!content) return alert("Comment cannot be empty!");
+
+    try {
+        const res = await authFetch(`/posts/${postId}/comment`, { method: 'POST', body: JSON.stringify({ content }) });
+        const data = await res.json();
+        if (data.success) {
+            document.getElementById("commentInput").value = "";
+            loadComments();
+        } else alert(data.message);
+    } catch (err) {
+        console.error(err);
+    }
+}
+
+// Delete comment (event delegation)
+document.getElementById("commentsContainer").addEventListener('click', async (e) => {
+    const target = e.target;
+    if (target.classList.contains('delete-btn')) {
+        const commentId = target.dataset.commentid;
+        try {
+            const res = await authFetch(`/posts/${postId}/comment/${commentId}`, { method: 'DELETE' });
+            const data = await res.json();
+            if (data.success) loadComments();
+            else alert(data.message);
+        } catch (err) {
+            console.error(err);
+        }
+    }
+});
+
+// Initialize
+window.onload = () => {
+    updateNavbar();
+    loadPost();
+    loadComments();
+
+    document.getElementById("likeBtn").onclick = likePost;
+    document.getElementById("dislikeBtn").onclick = dislikePost;
+    document.getElementById("addCommentBtn").onclick = addComment;
+};
+</script>
+</body>
+</html>

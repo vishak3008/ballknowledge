@@ -1,0 +1,62 @@
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BallKnowledge - Login</title>
+    <link rel="icon" href="favicon.svg">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="navbar">
+    <h2><img src="favicon.svg" style="height: 25px; width: 25px;"> BallKnowledge</h2>
+    <p>Haven't registered yet? <a href="register.html" style="color: #00aa55; text-decoration: none;">Register now!</a></p>
+    <div class="nav-links">
+        <a href="home.html">Home</a>
+    </div>
+</div>
+<br><br><br><br>
+
+<div class="container">
+    <div class="rules">
+        <h3>UNOFFICIAL RULES OF THE FORUM:</h3>
+        <ul>
+            <li>Be respectful – This forum helps avoid the toxic nature of other online forums</li><br>
+            <li>No spam – Avoid posting links, ads, or repeated content.</li><br>
+            <li>Help newbies – If someone asks, guide them politely instead of mocking.</li><br>
+            <li>Report problems quietly – Don’t argue with moderators publicly.</li><br>
+        </ul>
+    </div>
+    <div class="form-box">
+        <h2>Login</h2>
+        <form id="loginForm">
+            <input type="text" id="username" placeholder="Username" required>
+            <input type="password" id="password" placeholder="Password" required><br>
+            <button type="submit">Login</button>
+        </form>
+    </div>
+</div>
+
+<script>
+const form = document.getElementById("loginForm");
+form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const username = document.getElementById("username").value.trim();
+    const password = document.getElementById("password").value.trim();
+    if (!username || !password) return alert("All fields required!");
+
+    const res = await fetch('/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+    });
+    const data = await res.json();
+    if (!data.success) return alert(data.message);
+
+    localStorage.setItem("currentUser", data.username);
+    localStorage.setItem("token", data.token);
+    window.location.href = "home.html";
+});
+</script>
+</body>
+</html>
